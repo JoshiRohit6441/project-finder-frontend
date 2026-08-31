@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { apiUrl } from "../lib/env";
 
 export function useAsync<T>(fn: () => Promise<T>, deps: unknown[] = []) {
   const [data, setData] = useState<T | null>(null);
@@ -35,7 +36,7 @@ export function useLiveEvents(events: string[], onEvent: () => void) {
   useEffect(() => {
     const token = localStorage.getItem("pf_token");
     if (!token) return undefined;
-    const source = new EventSource(`/api/live/stream?token=${encodeURIComponent(token)}`);
+    const source = new EventSource(apiUrl(`/api/live/stream?token=${encodeURIComponent(token)}`));
     const handler = () => onEventRef.current();
     eventKey.split("|").filter(Boolean).forEach((event) => source.addEventListener(event, handler));
     return () => {

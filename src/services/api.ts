@@ -1,3 +1,4 @@
+import { apiUrl } from "../lib/env";
 import type {
   ApiResponse,
   AppSettings,
@@ -35,7 +36,7 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
   headers.set("Content-Type", "application/json");
   const token = getToken();
   if (token) headers.set("Authorization", `Bearer ${token}`);
-  const res = await fetch(path, { ...options, headers });
+  const res = await fetch(apiUrl(path), { ...options, headers });
   const body = (await res.json()) as ApiResponse<T>;
   if (!res.ok || !body.success) {
     throw new Error(body.message || "Request failed");
