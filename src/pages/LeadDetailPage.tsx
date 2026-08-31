@@ -1,0 +1,295 @@
+import { type ReactNode, useEffect, useState } from "react";
+import { useNavigate, useParams } from "react-router-dom";
+import { WhatsAppThread } from "../components/mail/WhatsAppThread";
+import { Badge } from "../components/ui/Badge";
+import { Button } from "../components/ui/Button";
+import { Card } from "../components/ui/Card";
+import { PageHeader } from "../components/ui/PageHeader";
+import { Spinner } from "../components/ui/Spinner";
+import { Textarea } from "../components/ui/Textarea";
+import { useAsync, useLiveEvents } from "../hooks/useAsync";
+import { projectLabel } from "../constants";
+import { stripSlotTable, visibleThreadMessages } from "../lib/mail";
+import { approveMessage, createMeeting, getLead, getLeadThread, getMeetingSlots, listMeetings, prepareOutreach, sendOutreach } from "../services/api";
+import type { Lead, Slot, ThreadMessage } from "../types";
+
+function Row({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div className="grid grid-cols-[140px_1fr] gap-3 border-b border-sand-100 py-3 text-sm last:border-0">
+      <span className="text-ink-700/70">{label}</span>
+      <div className="min-w-0 text-ink-900">{children}</div>
+    </div>
+  );
+}
+
+function linkClass() {
+  return "break-all text-brass-600 underline-offset-2 hover:underline";
+}
+
+function websiteHref(url: string) {
+  const raw = String(url || "").trim();
+  if (!raw) return "";
+  try {
+    const parsed = new URL(raw.startsWith("http") ? raw : `https://${raw}`);
+    ["utm_source", "utm_medium", "utm_campaign", "utm_term", "utm_content"].forEach((key) => parsed.searchParams.delete(key));
+    return parsed.toString();
+  } catch {
+    return raw.startsWith("http") ? raw : `https://${raw}`;
+  }
+}
+
+function telHref(phone: string) {
+  const cleaned = String(phone || "").replace(/[^\d+]/g, "");
+  return cleaned ? `tel:${cleaned}` : "";
+}
+
+function mapEmbedSrc(lead: Lead) {
+  const query = [lead.businessName, lead.address || lead.location, lead.country].filter(Boolean).join(", ");
+  if (query) return `https://www.google.com/maps?q=${encodeURIComponent(query)}&hl=en&z=16&output=embed`;
+  const cid = String(lead.sourceUrl || "").match(/[?&]cid=(\d+)/)?.[1];
+  return cid ? `https://www.google.com/maps?cid=${encodeURIComponent(cid)}&output=embed` : "";
+}
+
+export function LeadDetailPage() {
+  const navigate = useNavigate();
+  const { id } = useParams();
+  const { data, loading, error, reload } = useAsync(() => getLead(id!), [id]);
+  const threadState = useAsync(() => getLeadThread(id!), [id]);
+  const meetingsState = useAsync(() => listMeetings({ page: 1, limit: 20, leadId: id }), [id]);
+  useLiveEvents(["mailbox", "leads"], () => {
+    reload(true);
+    threadState.reload(true);
+    meetingsState.reload(true);
+  });
+  const [draft, setDraft] = useState<ThreadMessage | null>(null);
+  const [draftBody, setDraftBody] = useState("");
+  const [slots, setSlots] = useState<Slot[]>([]);
+  const [busy, setBusy] = useState("");
+  const [actionError, setActionError] = useState("");
+
+  useEffect(() => {
+    if (draft) return;
+    const pending = (threadState.data?.messages || []).find(
+      (item) => item.status === "draft" && item.direction === "outbound"
+    );
+    if (!pending) return;
+    setDraft(pending);
+    setDraftBody(stripSlotTable(pending.bodyText));
+  }, [threadState.data, draft]);
+
+  async function run(label: string, fn: () => Promise<void>) {
+    setBusy(label);
+    setActionError("");
+    try {
+      await fn();
+      reload();
+      threadState.reload();
+      meetingsState.reload();
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : "Action failed");
+    } finally {
+      setBusy("");
+    }
+  }
+
+  if (loading) return <Spinner />;
+  if (error) return <p className="text-red-700">{error}</p>;
+  if (!data) return null;
+
+  const messages = threadState.data?.messages || [];
+  const visibleMessages = visibleThreadMessages(messages);
+  const pendingDraft = messages.find((item) => item.status === "draft" && item.direction === "outbound") || null;
+  const booked = (meetingsState.data?.items || []).find((item) => item.status === "scheduled");
+  const bookedLabel = booked
+    ? `${new Date(booked.startAt).toLocaleString([], { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })} – ${new Date(booked.endAt).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}`
+    : "";
+  const site = websiteHref(data.website);
+  const mail = data.email && !data.email.includes("*") ? data.email : "";
+  const phone = telHref(data.phone);
+  const mapSrc = mapEmbedSrc(data);
+
+  return (
+    <div>
+      <PageHeader
+        title={data.businessName}
+        description={`${projectLabel(data.project)} · ${data.category} · ${data.country}`}
+        action={
+          <div className="flex flex-wrap gap-2">
+            <Button
+              variant="secondary"
+              disabled={Boolean(busy) || !data.email || data.email.includes("*")}
+              onClick={() =>
+                run("prepare", async () => {
+                  const result = await prepareOutreach(id!);
+                  setDraft(result.message);
+                  setDraftBody(result.message.bodyText);
+                })
+              }
+            >
+              {busy === "prepare" ? "Preparing..." : "Prepare email"}
+            </Button>
+            <Button
+              disabled={Boolean(busy) || !data.email || data.email.includes("*")}
+              onClick={() => run("send", async () => { await sendOutreach(id!); })}
+            >
+              {busy === "send" ? "Sending..." : "Send now"}
+            </Button>
+          </div>
+        }
+      />
+      {actionError ? <p className="mb-4 text-sm text-red-700">{actionError}</p> : null}
+      <div className="grid gap-6 xl:grid-cols-2">
+        <Card>
+          <div className="mb-3 flex items-center gap-2">
+            <Badge value={data.status} />
+            <span className="text-sm text-ink-700">Score {data.leadScore} · Confidence {data.confidence}</span>
+          </div>
+          <Row label="Project">{projectLabel(data.project)}</Row>
+          <Row label="Source">{data.source || "scrape"}</Row>
+          {data.closedReason ? <Row label="Closed">{data.closedReason}</Row> : null}
+          <Row label="Location">{data.location || data.address || "—"}</Row>
+          <Row label="Rating">{`${data.rating} / ${data.reviewCount} reviews`}</Row>
+          <Row label="Website">
+            {site ? (
+              <a className={linkClass()} href={site} target="_blank" rel="noreferrer">
+                {site.replace(/^https?:\/\//, "")}
+              </a>
+            ) : (
+              "—"
+            )}
+          </Row>
+          <Row label="Email">
+            {mail ? (
+              <a className={linkClass()} href={`mailto:${mail}`}>
+                {mail}
+              </a>
+            ) : (
+              data.email || "—"
+            )}
+          </Row>
+          <Row label="Phone">
+            {phone ? (
+              <a className={linkClass()} href={phone}>
+                {data.phone}
+              </a>
+            ) : (
+              data.phone || "—"
+            )}
+          </Row>
+          {mapSrc ? (
+            <div className="mt-4 overflow-hidden rounded-xl border border-sand-200">
+              <iframe
+                title={`${data.businessName} map`}
+                src={mapSrc}
+                className="h-64 w-full border-0"
+                loading="lazy"
+                referrerPolicy="no-referrer-when-downgrade"
+                allowFullScreen
+              />
+            </div>
+          ) : null}
+          {data.email?.includes("*") ? (
+            <p className="mt-4 text-sm text-red-700">This email is masked or incomplete, so it is excluded from outreach.</p>
+          ) : (
+            <p className="mt-4 text-sm leading-6 text-ink-800">{data.aiReason || "Verification pending."}</p>
+          )}
+        </Card>
+        <Card>
+          <h2 className="mb-3 font-serif text-xl">Recommended approach</h2>
+          {data.pitch?.service ? (
+            <div>
+              <div className="mb-3 flex flex-wrap items-center gap-2">
+                <Badge value={data.pitch.service} />
+                {data.pitch.stack ? <span className="text-sm text-ink-700/70">{data.pitch.stack}</span> : null}
+              </div>
+              <p className="text-sm leading-6 text-ink-800">{data.pitch.angle}</p>
+              {data.pitch.talkingPoints?.length ? (
+                <ul className="mt-3 list-disc space-y-1 pl-5 text-sm text-ink-800">
+                  {data.pitch.talkingPoints.map((point) => (
+                    <li key={point}>{point}</li>
+                  ))}
+                </ul>
+              ) : null}
+            </div>
+          ) : (
+            <p className="text-sm text-ink-700/70">
+              AI will pick a service after review — website upgrade if they already have a site, otherwise a new site or web app.
+            </p>
+          )}
+        </Card>
+        <Card>
+          <h2 className="mb-3 font-serif text-xl">Meeting slots</h2>
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={() =>
+              run("slots", async () => {
+                const result = await getMeetingSlots(id!);
+                setSlots(result.slots);
+              })
+            }
+          >
+            Suggest slots
+          </Button>
+          <div className="mt-3 space-y-2">
+            {slots.map((slot) => (
+              <button
+                key={slot.startAt}
+                className="block w-full rounded-lg border border-sand-200 px-3 py-2 text-left text-sm hover:bg-sand-50"
+                onClick={() =>
+                  run("meet", async () => {
+                    await createMeeting({ leadId: id!, startAt: slot.startAt, endAt: slot.endAt });
+                    setSlots([]);
+                  })
+                }
+              >
+                {slot.label}
+              </button>
+            ))}
+          </div>
+        </Card>
+        <Card className="overflow-hidden p-0 xl:col-span-2">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-sand-200 px-5 py-4">
+            <h2 className="font-serif text-xl">Conversation</h2>
+            <Button variant="secondary" size="sm" onClick={() => navigate(`/mailbox?lead=${data._id}`)}>
+              Gmail view
+            </Button>
+          </div>
+          {booked ? (
+            <div className="border-b border-sand-200 bg-[#e8f0fe] px-5 py-3 text-sm text-ink-900">
+              Confirmed meeting: <span className="font-medium">{bookedLabel}</span>
+              {booked.meetLink ? (
+                <>
+                  {" · "}
+                  <a className="text-[#1a73e8]" href={booked.meetLink} target="_blank" rel="noreferrer">
+                    Meet link
+                  </a>
+                </>
+              ) : null}
+            </div>
+          ) : null}
+          <WhatsAppThread messages={visibleMessages} selfName="Rohit Joshi" peerName={data.businessName} />
+          {draft ? (
+            <div className="space-y-3 border-t border-sand-200 p-5">
+              <p className="text-sm font-medium text-ink-800">
+                {pendingDraft ? "Unsent confirmation — send this after the client’s last mail." : "Draft reply"}
+              </p>
+              <Textarea value={draftBody} onChange={(event) => setDraftBody(event.target.value)} />
+              <Button
+                disabled={Boolean(busy)}
+                onClick={() =>
+                  run("approve", async () => {
+                    await approveMessage(draft._id, draftBody);
+                    setDraft(null);
+                  })
+                }
+              >
+                {busy === "approve" ? "Sending..." : "Approve and send"}
+              </Button>
+            </div>
+          ) : null}
+        </Card>
+      </div>
+    </div>
+  );
+}
