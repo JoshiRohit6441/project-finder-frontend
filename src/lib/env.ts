@@ -3,6 +3,7 @@ function trimSlash(value: string) {
 }
 
 export function apiBase() {
+  if (import.meta.env.PROD) return "";
   return trimSlash(String(import.meta.env.VITE_API_URL || ""));
 }
 
