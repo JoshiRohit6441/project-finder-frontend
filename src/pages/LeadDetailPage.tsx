@@ -4,13 +4,16 @@ import { WhatsAppThread } from "../components/mail/WhatsAppThread";
 import { Badge } from "../components/ui/Badge";
 import { Button } from "../components/ui/Button";
 import { Card } from "../components/ui/Card";
+import { Checkbox } from "../components/ui/Checkbox";
+import { Field } from "../components/ui/Field";
+import { Input } from "../components/ui/Input";
 import { PageHeader } from "../components/ui/PageHeader";
 import { Spinner } from "../components/ui/Spinner";
 import { Textarea } from "../components/ui/Textarea";
 import { useAsync, useLiveEvents } from "../hooks/useAsync";
 import { projectLabel } from "../constants";
 import { stripSlotTable, visibleThreadMessages } from "../lib/mail";
-import { approveLeadOutreach, approveMessage, completeMeeting, createMeeting, getLead, getLeadThread, getMeetingSlots, listMeetings, prepareOutreach, sendLeadProposal, sendOutreach, updateLeadFlags, updateLeadStatus } from "../services/api";
+import { approveLeadOutreach, approveMessage, completeMeeting, createMeeting, getLead, getLeadThread, getMeetingSlots, listMeetings, prepareOutreach, sendLeadProposal, sendOutreach, updateLeadContact, updateLeadFlags, updateLeadStatus } from "../services/api";
 import type { Lead, Slot, ThreadMessage } from "../types";
 
 function Row({ label, children }: { label: string; children: ReactNode }) {
@@ -66,6 +69,9 @@ export function LeadDetailPage() {
   const [slots, setSlots] = useState<Slot[]>([]);
   const [busy, setBusy] = useState("");
   const [actionError, setActionError] = useState("");
+  const [contactEmail, setContactEmail] = useState("");
+  const [contactPhone, setContactPhone] = useState("");
+  const [contactOptIn, setContactOptIn] = useState(false);
 
   useEffect(() => {
     if (draft) return;
@@ -107,6 +113,14 @@ export function LeadDetailPage() {
   const mail = data.email && !data.email.includes("*") ? data.email : "";
   const phone = telHref(data.phone);
   const mapSrc = mapEmbedSrc(data);
+  const mode = data.outreachMode === "whatsapp" ? "whatsapp" : "email";
+  const hasEmail = Boolean(mail);
+  const hasPhone = String(data.phone || "").replace(/\D/g, "").length >= 8;
+  const canPrepare = mode === "whatsapp" ? hasPhone : hasEmail;
+  const canSend =
+    data.leadScore >= 70 &&
+    ["qualified", "ready_for_outreach"].includes(data.status) &&
+    (mode === "whatsapp" ? hasPhone && Boolean(data.whatsappOptIn) : hasEmail);
 
   return (
     <div>
@@ -117,7 +131,7 @@ export function LeadDetailPage() {
           <div className="flex flex-wrap gap-2">
             <Button
               variant="secondary"
-              disabled={Boolean(busy) || !data.email || data.email.includes("*")}
+              disabled={Boolean(busy) || !canPrepare}
               onClick={() =>
                 run("prepare", async () => {
                   const result = await prepareOutreach(id!);
@@ -126,10 +140,10 @@ export function LeadDetailPage() {
                 })
               }
             >
-              {busy === "prepare" ? "Preparing..." : "Prepare email"}
+              {busy === "prepare" ? "Preparing..." : mode === "whatsapp" ? "Prepare WhatsApp" : "Prepare email"}
             </Button>
             <Button
-              disabled={Boolean(busy) || data.leadScore < 70 || !["qualified", "ready_for_outreach"].includes(data.status) || !data.email || data.email.includes("*")}
+              disabled={Boolean(busy) || !canSend}
               onClick={() => run("send", async () => { await sendOutreach(id!); })}
             >
               {busy === "send" ? "Sending..." : "Send now"}
@@ -147,6 +161,58 @@ export function LeadDetailPage() {
         }
       />
       {actionError ? <p className="mb-4 text-sm text-red-700">{actionError}</p> : null}
+      {data.needsContact || !canPrepare || (mode === "whatsapp" && hasPhone && !data.whatsappOptIn) ? (
+        <Card className="mb-6">
+          <h2 className="font-serif text-xl">Call and add contact</h2>
+          <p className="mt-1 text-sm text-ink-700/70">
+            {mode === "whatsapp"
+              ? "No WhatsApp number yet. Call the business, ask for WhatsApp, then save it here."
+              : "No email on this listing. Call them, ask for email or WhatsApp, then save it here."}
+          </p>
+          <div className="mt-4 flex flex-wrap gap-2">
+            {phone ? (
+              <Button asChild={false} onClick={() => window.open(phone, "_self")}>
+                Call {data.phone}
+              </Button>
+            ) : (
+              <p className="text-sm text-ink-700">No Maps phone — look them up and type the number after the call.</p>
+            )}
+          </div>
+          <div className="mt-4 grid gap-3 md:grid-cols-2">
+            <Field label="Email">
+              <Input value={contactEmail} onChange={(event) => setContactEmail(event.target.value)} placeholder={mail || "name@business.com"} />
+            </Field>
+            <Field label="WhatsApp / phone">
+              <Input value={contactPhone} onChange={(event) => setContactPhone(event.target.value)} placeholder={data.phone || "+91 ..."} />
+            </Field>
+          </div>
+          <div className="mt-3">
+            <Checkbox
+              label="They agreed to WhatsApp on the call"
+              checked={contactOptIn}
+              onChange={(event) => setContactOptIn(event.target.checked)}
+            />
+          </div>
+          <Button
+            className="mt-4"
+            disabled={Boolean(busy) || (!contactEmail && !contactPhone)}
+            onClick={() =>
+              run("contact", async () => {
+                await updateLeadContact(id!, {
+                  email: contactEmail || undefined,
+                  phone: contactPhone || undefined,
+                  whatsappOptIn: contactOptIn || undefined,
+                });
+                setContactEmail("");
+                setContactPhone("");
+                setContactOptIn(false);
+              })
+            }
+          >
+            {busy === "contact" ? "Saving..." : "Save contact"}
+          </Button>
+        </Card>
+      ) : null}
       <div className="grid gap-6 xl:grid-cols-2">
         <Card>
           <div className="mb-3 flex items-center gap-2">

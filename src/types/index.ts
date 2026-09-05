@@ -30,12 +30,12 @@ export type CountryQuota = {
   city?: string;
 };
 
+export type OutreachMode = "email" | "whatsapp";
+
 export type CampaignFilters = {
   minRating: number;
   minReviews: number;
-  excludeWithWebsite: boolean;
-  requireEmail: boolean;
-  requirePhone: boolean;
+  outreachMode?: OutreachMode;
 };
 
 export type CampaignStats = {
@@ -55,6 +55,8 @@ export type CampaignStats = {
   humanReview: number;
   meetings: number;
   conversions: number;
+  needsContact?: number;
+  rejectReasons?: Record<string, number>;
 };
 
 export type Campaign = {
@@ -65,6 +67,7 @@ export type Campaign = {
   status: string;
   countries: CountryQuota[];
   categories: string[];
+  outreachMode?: OutreachMode;
   filters: CampaignFilters;
   maxScrapeLimit: number;
   stats: CampaignStats;
@@ -88,6 +91,7 @@ export type ScrapeJob = {
   rejectedCount: number;
   duplicateCount: number;
   emailsFound: number;
+  rejectReasons?: Record<string, number>;
   progress: number;
   error: string;
   createdAt: string;
@@ -141,6 +145,8 @@ export type Lead = {
   phoneVerified?: boolean;
   whatsappOptIn?: boolean;
   preferredChannel?: string;
+  outreachMode?: OutreachMode;
+  needsContact?: boolean;
   proposalSentAt?: string;
   websiteAudit?: {
     ssl?: boolean;
@@ -300,6 +306,7 @@ export type CreateCampaignInput = {
   project?: string;
   countries: CountryQuota[];
   categories: string[];
+  outreachMode?: OutreachMode;
   filters: CampaignFilters;
   maxScrapeLimit: number;
 };

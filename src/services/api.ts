@@ -104,13 +104,14 @@ export function retryJob(id: string) {
   return request<ScrapeJob>(`/api/jobs/${id}/retry`, { method: "POST" });
 }
 
-export function listLeads(params?: { page?: number; limit?: number; status?: string; campaignId?: string; q?: string }) {
+export function listLeads(params?: { page?: number; limit?: number; status?: string; campaignId?: string; q?: string; needsContact?: boolean }) {
   const query = new URLSearchParams();
   if (params?.page) query.set("page", String(params.page));
   if (params?.limit) query.set("limit", String(params.limit));
   if (params?.status) query.set("status", params.status);
   if (params?.campaignId) query.set("campaignId", params.campaignId);
   if (params?.q) query.set("q", params.q);
+  if (params?.needsContact) query.set("needsContact", "true");
   const suffix = query.toString() ? `?${query}` : "";
   return request<Paginated<Lead>>(`/api/leads${suffix}`);
 }
@@ -137,6 +138,16 @@ export function updateLeadFlags(
   return request<Lead>(`/api/leads/${id}/flags`, {
     method: "PATCH",
     body: JSON.stringify(flags),
+  });
+}
+
+export function updateLeadContact(
+  id: string,
+  contact: { email?: string; phone?: string; whatsappOptIn?: boolean }
+) {
+  return request<Lead>(`/api/leads/${id}/contact`, {
+    method: "PATCH",
+    body: JSON.stringify(contact),
   });
 }
 

@@ -36,7 +36,7 @@ export function CampaignDetailPage() {
     <div>
       <PageHeader
         title={data.name}
-        description={`${data.categories.join(", ")} · max scrape ${data.maxScrapeLimit}`}
+        description={`${data.categories.join(", ")} · ${data.outreachMode === "whatsapp" ? "WhatsApp" : "Email"} · max scrape ${data.maxScrapeLimit}`}
         action={
           campaignClosed ? null : (
             <div className="flex gap-2">
@@ -66,9 +66,19 @@ export function CampaignDetailPage() {
         <StatCard label="Rejected" value={data.stats.rejected} />
         <StatCard label="Duplicates" value={data.stats.duplicates} />
         <StatCard label="Emails found" value={data.stats.emailsFound} />
+        <StatCard label="Need a call" value={data.stats.needsContact || 0} />
         <StatCard label="Human review" value={data.stats.humanReview} />
         <StatCard label="Meetings" value={data.stats.meetings} />
       </div>
+      {data.stats.rejectReasons && Object.keys(data.stats.rejectReasons).length ? (
+        <p className="mt-3 text-xs text-ink-700/70">
+          Rejected for{" "}
+          {Object.entries(data.stats.rejectReasons)
+            .sort((a, b) => b[1] - a[1])
+            .map(([reason, count]) => `${reason.replace(/_/g, " ")} ${count}`)
+            .join(" · ")}
+        </p>
+      ) : null}
       <Card className="mt-8">
         <h2 className="mb-4 font-serif text-xl">Scrape jobs</h2>
         <Table
@@ -96,7 +106,24 @@ export function CampaignDetailPage() {
               ),
             },
             { key: "qualified", header: "Qualified", render: (row) => row.qualifiedCount },
-            { key: "rejected", header: "Rejected", render: (row) => row.rejectedCount },
+            {
+              key: "rejected",
+              header: "Rejected",
+              render: (row) => (
+                <div>
+                  <p>{row.rejectedCount}</p>
+                  {row.rejectReasons && Object.keys(row.rejectReasons).length ? (
+                    <p className="text-xs text-ink-700/70">
+                      {Object.entries(row.rejectReasons)
+                        .sort((a, b) => b[1] - a[1])
+                        .slice(0, 3)
+                        .map(([reason, count]) => `${reason.replace(/_/g, " ")} ${count}`)
+                        .join(" · ")}
+                    </p>
+                  ) : null}
+                </div>
+              ),
+            },
             { key: "error", header: "Error", render: (row) => row.error || "—" },
             {
               key: "leads",

@@ -4,13 +4,12 @@ import { CountryQuotaField } from "../components/form/CountryQuotaField";
 import { TagInput } from "../components/form/TagInput";
 import { Button } from "../components/ui/Button";
 import { Card } from "../components/ui/Card";
-import { Checkbox } from "../components/ui/Checkbox";
 import { Field } from "../components/ui/Field";
 import { Input } from "../components/ui/Input";
 import { PageHeader } from "../components/ui/PageHeader";
 import { CATEGORY_SUGGESTIONS } from "../constants";
 import { createCampaign } from "../services/api";
-import type { CountryQuota } from "../types";
+import type { CountryQuota, OutreachMode } from "../types";
 
 export function CampaignCreatePage() {
   const navigate = useNavigate();
@@ -22,9 +21,7 @@ export function CampaignCreatePage() {
   const [categories, setCategories] = useState<string[]>(["restaurant"]);
   const [minRating, setMinRating] = useState(4);
   const [minReviews, setMinReviews] = useState(5);
-  const [excludeWithWebsite, setExcludeWithWebsite] = useState(false);
-  const [requireEmail, setRequireEmail] = useState(true);
-  const [requirePhone, setRequirePhone] = useState(false);
+  const [outreachMode, setOutreachMode] = useState<OutreachMode>("email");
   const [maxScrapeLimit, setMaxScrapeLimit] = useState(200);
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -38,7 +35,8 @@ export function CampaignCreatePage() {
         name,
         countries,
         categories,
-        filters: { minRating, minReviews, excludeWithWebsite, requireEmail, requirePhone },
+        outreachMode,
+        filters: { minRating, minReviews },
         maxScrapeLimit,
       });
       navigate(`/campaigns/${result.campaign._id}`);
@@ -51,7 +49,7 @@ export function CampaignCreatePage() {
 
   return (
     <div>
-      <PageHeader title="New campaign" description="Set country, state, and city quotas. AI evaluates each lead and picks what to approach them for." />
+      <PageHeader title="New campaign" description="Pick email or WhatsApp. If a listing has no contact, call them and add it on the lead." />
       <Card className="max-w-3xl">
         <form className="space-y-5" onSubmit={onSubmit}>
           <Field label="Campaign name">
@@ -63,6 +61,27 @@ export function CampaignCreatePage() {
           <Field label="Categories">
             <TagInput value={categories} onChange={setCategories} suggestions={CATEGORY_SUGGESTIONS} placeholder="Type a category and press Enter" />
           </Field>
+          <div>
+            <p className="mb-2 text-sm font-medium text-ink-800">How will you reach them?</p>
+            <div className="grid gap-3 md:grid-cols-2">
+              <button
+                type="button"
+                onClick={() => setOutreachMode("email")}
+                className={`rounded-xl border p-4 text-left ${outreachMode === "email" ? "border-ink-900 bg-sand-50" : "border-sand-200"}`}
+              >
+                <p className="font-medium text-ink-900">Email</p>
+                <p className="mt-1 text-xs text-ink-700/70">Send from the mailbox. If no email is on Maps, call and type it on the lead.</p>
+              </button>
+              <button
+                type="button"
+                onClick={() => setOutreachMode("whatsapp")}
+                className={`rounded-xl border p-4 text-left ${outreachMode === "whatsapp" ? "border-ink-900 bg-sand-50" : "border-sand-200"}`}
+              >
+                <p className="font-medium text-ink-900">WhatsApp</p>
+                <p className="mt-1 text-xs text-ink-700/70">Use the Maps phone, or call and save the WhatsApp number after they agree.</p>
+              </button>
+            </div>
+          </div>
           <div className="grid gap-4 md:grid-cols-3">
             <Field label="Minimum rating">
               <Input type="number" min={0} max={5} step={0.1} value={minRating} onChange={(event) => setMinRating(Number(event.target.value))} />
@@ -73,11 +92,6 @@ export function CampaignCreatePage() {
             <Field label="Max scrape limit">
               <Input type="number" min={1} value={maxScrapeLimit} onChange={(event) => setMaxScrapeLimit(Number(event.target.value))} />
             </Field>
-          </div>
-          <div className="space-y-2">
-            <Checkbox label="Exclude businesses that already have a website" checked={excludeWithWebsite} onChange={(event) => setExcludeWithWebsite(event.target.checked)} />
-            <Checkbox label="Only businesses with an email" checked={requireEmail} onChange={(event) => setRequireEmail(event.target.checked)} />
-            <Checkbox label="Require phone" checked={requirePhone} onChange={(event) => setRequirePhone(event.target.checked)} />
           </div>
           {error ? <p className="text-sm text-red-700">{error}</p> : null}
           <div className="flex gap-3">

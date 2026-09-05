@@ -1,5 +1,6 @@
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { Badge } from "../components/ui/Badge";
+import { Button } from "../components/ui/Button";
 import { EmptyState } from "../components/ui/EmptyState";
 import { PageHeader } from "../components/ui/PageHeader";
 import { Spinner } from "../components/ui/Spinner";
@@ -13,12 +14,32 @@ export function LeadsPage() {
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const campaignId = params.get("campaignId") || undefined;
-  const { data, loading, error, reload } = useAsync(() => listLeads({ page: 1, limit: 100, campaignId }), [campaignId]);
+  const needsContact = params.get("needsContact") === "true";
+  const { data, loading, error, reload } = useAsync(
+    () => listLeads({ page: 1, limit: 100, campaignId, needsContact: needsContact || undefined }),
+    [campaignId, needsContact]
+  );
   useLiveEvents(["leads"], () => reload(true));
 
   return (
     <div>
-      <PageHeader title="Leads" description="Verified businesses only — search, filter, and page through the table." />
+      <PageHeader
+        title="Leads"
+        description="Verified businesses only — search, filter, and page through the table."
+        action={
+          <Button
+            variant={needsContact ? "primary" : "secondary"}
+            onClick={() => {
+              const next = new URLSearchParams(params);
+              if (needsContact) next.delete("needsContact");
+              else next.set("needsContact", "true");
+              navigate(`/leads?${next.toString()}`);
+            }}
+          >
+            {needsContact ? "Showing need a call" : "Need a call"}
+          </Button>
+        }
+      />
       {loading ? <Spinner /> : null}
       {error ? <p className="text-red-700">{error}</p> : null}
       {data && !data.items.length ? (
@@ -40,6 +61,12 @@ export function LeadsPage() {
               render: (row) => `${row.rating} (${row.reviewCount})`,
             },
             { key: "email", header: "Email", value: (row) => row.email || "", render: (row) => row.email || "—" },
+            { key: "phone", header: "Phone", value: (row) => row.phone || "", render: (row) => row.phone || "—" },
+            {
+              key: "contact",
+              header: "Contact",
+              render: (row) => (row.needsContact ? <Badge value="need a call" /> : row.outreachMode || "—"),
+            },
             {
               key: "approach",
               header: "Approach",
