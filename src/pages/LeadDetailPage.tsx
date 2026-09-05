@@ -112,7 +112,7 @@ export function LeadDetailPage() {
     <div>
       <PageHeader
         title={data.businessName}
-        description={`${projectLabel(data.project)} · ${data.category} · ${data.country}`}
+        description={`${projectLabel(data.pitch?.service || data.project)} · ${data.category} · ${data.country}`}
         action={
           <div className="flex flex-wrap gap-2">
             <Button
@@ -153,7 +153,7 @@ export function LeadDetailPage() {
             <Badge value={data.status} />
             <span className="text-sm text-ink-700">Score {data.leadScore} · Confidence {data.confidence}</span>
           </div>
-          <Row label="Project">{projectLabel(data.project)}</Row>
+          <Row label="Approach">{projectLabel(data.pitch?.service || data.project)}</Row>
           <Row label="Source">{data.source || "scrape"}</Row>
           {data.closedReason ? <Row label="Closed">{data.closedReason}</Row> : null}
           <Row label="Location">{data.location || data.address || "—"}</Row>
@@ -237,9 +237,31 @@ export function LeadDetailPage() {
               />
             </div>
           ) : null}
-          {data.websiteAudit?.speedScore ? (
+          {data.websiteAudit?.speedScore || data.websiteAudit?.seoScore ? (
             <Row label="Site audit">
-              {`Speed ${data.websiteAudit.speedScore}${data.websiteAudit.ttfbMs ? ` · TTFB ${data.websiteAudit.ttfbMs}ms` : ""} · ${data.websiteAudit.ssl ? "SSL" : "No SSL"} · ${data.websiteAudit.mobileFriendly ? "Mobile ok" : "Mobile weak"}`}
+              {[
+                data.websiteAudit.speedScore != null ? `Speed ${data.websiteAudit.speedScore}` : "",
+                data.websiteAudit.seoScore != null ? `SEO ${data.websiteAudit.seoScore}` : "",
+                data.websiteAudit.ssl ? "SSL" : "No SSL",
+                data.websiteAudit.mobileFriendly ? "Mobile ok" : "Mobile weak",
+                data.websiteAudit.hasGoogleAnalytics ? "GA" : "No analytics",
+                data.websiteAudit.hasMetaPixel ? "Meta Pixel" : "No Pixel",
+              ]
+                .filter(Boolean)
+                .join(" · ")}
+            </Row>
+          ) : null}
+          {data.socials && Object.keys(data.socials).length ? (
+            <Row label="Socials">
+              <div className="flex flex-wrap gap-2">
+                {Object.entries(data.socials).map(([name, href]) =>
+                  href ? (
+                    <a key={name} className={linkClass()} href={href} target="_blank" rel="noreferrer">
+                      {name}
+                    </a>
+                  ) : null
+                )}
+              </div>
             </Row>
           ) : null}
           {data.email?.includes("*") ? (
@@ -251,15 +273,29 @@ export function LeadDetailPage() {
           )}
         </Card>
         <Card>
-          <h2 className="mb-3 font-serif text-xl">Recommended approach</h2>
-          {data.pitch?.service ? (
+          <h2 className="mb-3 font-serif text-xl">Approach with</h2>
+          {data.approachServices?.length || data.pitch?.service ? (
             <div>
               <div className="mb-3 flex flex-wrap items-center gap-2">
-                <Badge value={data.pitch.service} />
-                {data.pitch.stack ? <span className="text-sm text-ink-700/70">{data.pitch.stack}</span> : null}
+                {(data.approachServices?.length
+                  ? data.approachServices
+                  : [{ service: data.pitch?.service, label: data.pitch?.label }]
+                ).map((item) => (
+                  <Badge key={item.service || item.label} value={item.label || item.service || ""} />
+                ))}
               </div>
-              <p className="text-sm leading-6 text-ink-800">{data.pitch.angle}</p>
-              {data.pitch.talkingPoints?.length ? (
+              <p className="text-sm leading-6 text-ink-800">{data.pitch?.angle}</p>
+              {data.approachServices?.length ? (
+                <ul className="mt-3 space-y-2 text-sm text-ink-800">
+                  {data.approachServices.map((item) => (
+                    <li key={`${item.service}-${item.evidence}`}>
+                      <span className="font-medium">{item.label || projectLabel(item.service)}</span>
+                      <span className="text-ink-700/80"> — {item.reason}</span>
+                      {item.evidence ? <span className="block text-xs text-ink-700/60">Evidence: {item.evidence}</span> : null}
+                    </li>
+                  ))}
+                </ul>
+              ) : data.pitch?.talkingPoints?.length ? (
                 <ul className="mt-3 list-disc space-y-1 pl-5 text-sm text-ink-800">
                   {data.pitch.talkingPoints.map((point) => (
                     <li key={point}>{point}</li>
@@ -269,7 +305,7 @@ export function LeadDetailPage() {
             </div>
           ) : (
             <p className="text-sm text-ink-700/70">
-              AI will pick a service after review — website upgrade if they already have a site, otherwise a new site or web app.
+              After scrape, AI reads the website, social links, SEO, and ad pixels, then lists realistic services to pitch.
             </p>
           )}
         </Card>

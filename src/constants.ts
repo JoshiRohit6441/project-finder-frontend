@@ -53,7 +53,12 @@ export const PROJECT_OPTIONS = [
   { value: "custom_web_app", label: "Custom web app" },
   { value: "booking_system", label: "Booking system" },
   { value: "ecommerce", label: "Ecommerce" },
-  { value: "other", label: "Other project" },
+  { value: "seo", label: "SEO" },
+  { value: "smo", label: "SMO / social" },
+  { value: "google_ads", label: "Google Ads" },
+  { value: "meta_ads", label: "Meta Ads" },
+  { value: "it_services", label: "IT services" },
+  { value: "other", label: "Other" },
 ];
 
 export function projectLabel(value: string | undefined) {

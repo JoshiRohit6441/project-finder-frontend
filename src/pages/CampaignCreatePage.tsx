@@ -8,18 +8,16 @@ import { Checkbox } from "../components/ui/Checkbox";
 import { Field } from "../components/ui/Field";
 import { Input } from "../components/ui/Input";
 import { PageHeader } from "../components/ui/PageHeader";
-import { CATEGORY_SUGGESTIONS, PROJECT_OPTIONS } from "../constants";
-import { Select } from "../components/ui/Select";
+import { CATEGORY_SUGGESTIONS } from "../constants";
 import { createCampaign } from "../services/api";
 import type { CountryQuota } from "../types";
 
 export function CampaignCreatePage() {
   const navigate = useNavigate();
   const [name, setName] = useState("");
-  const [project, setProject] = useState("new_website");
   const [countries, setCountries] = useState<CountryQuota[]>([
-    { country: "India", countryCode: "IN", targetCount: 25, location: "" },
-    { country: "United States", countryCode: "US", targetCount: 35, location: "" },
+    { country: "India", countryCode: "IN", targetCount: 25, location: "", state: "", city: "" },
+    { country: "United States", countryCode: "US", targetCount: 35, location: "", state: "", city: "" },
   ]);
   const [categories, setCategories] = useState<string[]>(["restaurant"]);
   const [minRating, setMinRating] = useState(4);
@@ -38,7 +36,6 @@ export function CampaignCreatePage() {
     try {
       const result = await createCampaign({
         name,
-        project,
         countries,
         categories,
         filters: { minRating, minReviews, excludeWithWebsite, requireEmail, requirePhone },
@@ -54,22 +51,13 @@ export function CampaignCreatePage() {
 
   return (
     <div>
-      <PageHeader title="New campaign" description="Pick the project you are selling, then set country quotas and filters. A scrape job is queued for each country." />
+      <PageHeader title="New campaign" description="Set country, state, and city quotas. AI evaluates each lead and picks what to approach them for." />
       <Card className="max-w-3xl">
         <form className="space-y-5" onSubmit={onSubmit}>
           <Field label="Campaign name">
             <Input value={name} onChange={(event) => setName(event.target.value)} required />
           </Field>
-          <Field label="Project" hint="Every scraped lead in this campaign is tagged with this project.">
-            <Select value={project} onChange={(event) => setProject(event.target.value)}>
-              {PROJECT_OPTIONS.map((item) => (
-                <option key={item.value} value={item.value}>
-                  {item.label}
-                </option>
-              ))}
-            </Select>
-          </Field>
-          <Field label="Countries and quotas" hint="Target is qualified genuine contacts per country.">
+          <Field label="Countries and quotas" hint="Pick a state and city to narrow Google Maps search. Leave them on Any to scan multiple cities.">
             <CountryQuotaField value={countries} onChange={setCountries} />
           </Field>
           <Field label="Categories">

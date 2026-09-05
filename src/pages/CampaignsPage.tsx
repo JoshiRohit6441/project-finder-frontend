@@ -6,7 +6,6 @@ import { PageHeader } from "../components/ui/PageHeader";
 import { Spinner } from "../components/ui/Spinner";
 import { Table } from "../components/ui/Table";
 import { useAsync } from "../hooks/useAsync";
-import { projectLabel } from "../constants";
 import { listCampaigns } from "../services/api";
 import type { Campaign } from "../types";
 
@@ -37,12 +36,6 @@ export function CampaignsPage() {
           onRowClick={(row) => navigate(`/campaigns/${row._id}`)}
           columns={[
             { key: "name", header: "Name", value: (row: Campaign) => row.name, render: (row) => row.name },
-            {
-              key: "project",
-              header: "Project",
-              value: (row) => row.project || "",
-              render: (row) => <Badge value={projectLabel(row.project)} />,
-            },
             { key: "status", header: "Status", value: (row) => row.status, render: (row) => <Badge value={row.status} /> },
             {
               key: "countries",

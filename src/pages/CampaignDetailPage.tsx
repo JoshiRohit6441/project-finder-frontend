@@ -8,7 +8,6 @@ import { Spinner } from "../components/ui/Spinner";
 import { StatCard } from "../components/ui/StatCard";
 import { Table } from "../components/ui/Table";
 import { useAsync, useLiveEvents } from "../hooks/useAsync";
-import { projectLabel } from "../constants";
 import { getCampaign, updateCampaignStatus } from "../services/api";
 import type { ScrapeJob } from "../types";
 
@@ -37,7 +36,7 @@ export function CampaignDetailPage() {
     <div>
       <PageHeader
         title={data.name}
-        description={`${projectLabel(data.project)} · ${data.categories.join(", ")} · max scrape ${data.maxScrapeLimit}`}
+        description={`${data.categories.join(", ")} · max scrape ${data.maxScrapeLimit}`}
         action={
           campaignClosed ? null : (
             <div className="flex gap-2">

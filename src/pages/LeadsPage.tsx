@@ -34,12 +34,6 @@ export function LeadsPage() {
             { key: "country", header: "Country", value: (row) => row.country, render: (row) => row.country },
             { key: "category", header: "Category", value: (row) => row.category, render: (row) => row.category },
             {
-              key: "project",
-              header: "Project",
-              value: (row) => row.project || "",
-              render: (row) => <Badge value={projectLabel(row.project)} />,
-            },
-            {
               key: "rating",
               header: "Rating",
               value: (row) => row.rating,
@@ -51,7 +45,11 @@ export function LeadsPage() {
               header: "Approach",
               value: (row) => row.pitch?.label || row.pitch?.service || "",
               render: (row) =>
-                row.pitch?.service || row.pitch?.label ? <Badge value={row.pitch.service || row.pitch.label} /> : "—",
+                row.pitch?.service || row.approachServices?.[0]?.service ? (
+                  <Badge value={projectLabel(row.pitch?.service || row.approachServices?.[0]?.service)} />
+                ) : (
+                  "—"
+                ),
             },
             { key: "status", header: "Status", value: (row) => row.status, render: (row) => <Badge value={row.status} /> },
             { key: "score", header: "Score", value: (row) => row.leadScore, render: (row) => row.leadScore },

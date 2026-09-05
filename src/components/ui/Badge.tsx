@@ -32,6 +32,11 @@ const tones: Record<string, string> = {
   custom_web_app: "bg-indigo-100 text-indigo-800",
   booking_system: "bg-teal-100 text-teal-800",
   ecommerce: "bg-amber-100 text-amber-800",
+  seo: "bg-lime-100 text-lime-800",
+  smo: "bg-pink-100 text-pink-800",
+  google_ads: "bg-yellow-100 text-yellow-800",
+  meta_ads: "bg-blue-100 text-blue-800",
+  it_services: "bg-slate-200 text-slate-800",
 };
 
 type Props = {

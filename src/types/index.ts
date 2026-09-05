@@ -26,6 +26,8 @@ export type CountryQuota = {
   countryCode: string;
   targetCount: number;
   location: string;
+  state?: string;
+  city?: string;
 };
 
 export type CampaignFilters = {
@@ -124,6 +126,8 @@ export type Lead = {
     angle: string;
     talkingPoints: string[];
   };
+  approachServices?: { service: string; label: string; reason: string; evidence: string }[];
+  socials?: Record<string, string>;
   emailVerification?: {
     syntax: boolean;
     domain: boolean;
@@ -145,6 +149,9 @@ export type Lead = {
     ttfbMs?: number;
     hasBooking?: boolean;
     seoScore?: number;
+    hasGoogleAnalytics?: boolean;
+    hasGoogleAds?: boolean;
+    hasMetaPixel?: boolean;
   };
 };
 
