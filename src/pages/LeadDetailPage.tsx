@@ -10,7 +10,7 @@ import { Textarea } from "../components/ui/Textarea";
 import { useAsync, useLiveEvents } from "../hooks/useAsync";
 import { projectLabel } from "../constants";
 import { stripSlotTable, visibleThreadMessages } from "../lib/mail";
-import { approveMessage, createMeeting, getLead, getLeadThread, getMeetingSlots, listMeetings, prepareOutreach, sendOutreach } from "../services/api";
+import { approveLeadOutreach, approveMessage, completeMeeting, createMeeting, getLead, getLeadThread, getMeetingSlots, listMeetings, prepareOutreach, sendLeadProposal, sendOutreach, updateLeadFlags, updateLeadStatus } from "../services/api";
 import type { Lead, Slot, ThreadMessage } from "../types";
 
 function Row({ label, children }: { label: string; children: ReactNode }) {
@@ -129,11 +129,20 @@ export function LeadDetailPage() {
               {busy === "prepare" ? "Preparing..." : "Prepare email"}
             </Button>
             <Button
-              disabled={Boolean(busy) || !data.email || data.email.includes("*")}
+              disabled={Boolean(busy) || data.leadScore < 70 || !["qualified", "ready_for_outreach"].includes(data.status) || !data.email || data.email.includes("*")}
               onClick={() => run("send", async () => { await sendOutreach(id!); })}
             >
               {busy === "send" ? "Sending..." : "Send now"}
             </Button>
+            {data.status === "human_review_required" || (data.leadScore > 0 && data.leadScore < 70) ? (
+              <Button
+                variant="secondary"
+                disabled={Boolean(busy)}
+                onClick={() => run("qualify", async () => { await approveLeadOutreach(id!); })}
+              >
+                {busy === "qualify" ? "Approving..." : "Approve outreach"}
+              </Button>
+            ) : null}
           </div>
         }
       />
@@ -167,6 +176,46 @@ export function LeadDetailPage() {
               data.email || "—"
             )}
           </Row>
+          <Row label="Channel flags">
+            <div className="flex flex-wrap gap-2">
+              <Button
+                variant="secondary"
+                size="sm"
+                disabled={Boolean(busy)}
+                onClick={() =>
+                  run("phone", async () => {
+                    await updateLeadFlags(id!, { phoneVerified: !data.phoneVerified });
+                  })
+                }
+              >
+                {data.phoneVerified ? "Phone verified" : "Mark phone verified"}
+              </Button>
+              <Button
+                variant="secondary"
+                size="sm"
+                disabled={Boolean(busy)}
+                onClick={() =>
+                  run("optin", async () => {
+                    await updateLeadFlags(id!, { whatsappOptIn: !data.whatsappOptIn });
+                  })
+                }
+              >
+                {data.whatsappOptIn ? "WhatsApp opt-in" : "Mark WhatsApp opt-in"}
+              </Button>
+              <Button
+                variant="secondary"
+                size="sm"
+                disabled={Boolean(busy)}
+                onClick={() =>
+                  run("consent", async () => {
+                    await updateLeadFlags(id!, { consent: true, lawfulBasis: "recorded_consent" });
+                  })
+                }
+              >
+                Record consent
+              </Button>
+            </div>
+          </Row>
           <Row label="Phone">
             {phone ? (
               <a className={linkClass()} href={phone}>
@@ -188,8 +237,15 @@ export function LeadDetailPage() {
               />
             </div>
           ) : null}
+          {data.websiteAudit?.speedScore ? (
+            <Row label="Site audit">
+              {`Speed ${data.websiteAudit.speedScore}${data.websiteAudit.ttfbMs ? ` · TTFB ${data.websiteAudit.ttfbMs}ms` : ""} · ${data.websiteAudit.ssl ? "SSL" : "No SSL"} · ${data.websiteAudit.mobileFriendly ? "Mobile ok" : "Mobile weak"}`}
+            </Row>
+          ) : null}
           {data.email?.includes("*") ? (
             <p className="mt-4 text-sm text-red-700">This email is masked or incomplete, so it is excluded from outreach.</p>
+          ) : data.leadScore < 70 && data.status === "human_review_required" ? (
+            <p className="mt-4 text-sm text-rose-800">Score is below 70. Auto-send is blocked until you approve this lead.</p>
           ) : (
             <p className="mt-4 text-sm leading-6 text-ink-800">{data.aiReason || "Verification pending."}</p>
           )}
@@ -247,6 +303,41 @@ export function LeadDetailPage() {
               </button>
             ))}
           </div>
+          {booked ? (
+            <div className="mt-4 flex flex-wrap gap-2">
+              <Button
+                variant="secondary"
+                size="sm"
+                disabled={Boolean(busy)}
+                onClick={() => run("proposal", async () => { await sendLeadProposal(id!); })}
+              >
+                {busy === "proposal" ? "Sending..." : "Send proposal"}
+              </Button>
+              <Button
+                variant="secondary"
+                size="sm"
+                disabled={Boolean(busy)}
+                onClick={() => run("complete", async () => { await completeMeeting(booked._id); })}
+              >
+                Mark meeting done
+              </Button>
+              <Button
+                size="sm"
+                disabled={Boolean(busy)}
+                onClick={() => run("won", async () => { await updateLeadStatus(id!, "won"); })}
+              >
+                Won
+              </Button>
+              <Button
+                variant="secondary"
+                size="sm"
+                disabled={Boolean(busy)}
+                onClick={() => run("lost", async () => { await updateLeadStatus(id!, "lost", "Lost after meeting"); })}
+              >
+                Lost
+              </Button>
+            </div>
+          ) : null}
         </Card>
         <Card className="overflow-hidden p-0 xl:col-span-2">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-sand-200 px-5 py-4">

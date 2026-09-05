@@ -32,6 +32,7 @@ export const LEAD_STATUSES = [
   "ready_for_outreach",
   "contacted",
   "replied",
+  "interested",
   "ai_handling",
   "human_review_required",
   "meeting_scheduled",

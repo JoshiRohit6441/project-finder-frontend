@@ -134,6 +134,18 @@ export type Lead = {
   createdAt: string;
   timezone?: string;
   followUpCount?: number;
+  phoneVerified?: boolean;
+  whatsappOptIn?: boolean;
+  preferredChannel?: string;
+  proposalSentAt?: string;
+  websiteAudit?: {
+    ssl?: boolean;
+    mobileFriendly?: boolean;
+    speedScore?: number;
+    ttfbMs?: number;
+    hasBooking?: boolean;
+    seoScore?: number;
+  };
 };
 
 export type MailboxStatus = {
@@ -220,6 +232,8 @@ export type DashboardData = {
     humanReview: number;
     meetings: number;
     conversions: number;
+    lost?: number;
+    interested?: number;
     openTasks: number;
     outreachSent: number;
     replies: number;
@@ -250,6 +264,18 @@ export type AppSettings = {
   senderProfession: string;
   senderEmail: string;
   senderWhatsapp: string;
+  senderPostalAddress: string;
+  sendingProvider: "gmail" | "instantly" | "smartlead";
+  instantlyApiKey: string;
+  smartleadApiKey: string;
+  smartleadCampaignId: string;
+  extraSmtpAccounts: string;
+  whatsappPhoneNumberId: string;
+  whatsappAccessToken: string;
+  whatsappBusinessId: string;
+  whatsappTemplateName: string;
+  whatsappTemplateLanguage: string;
+  inboxWebhookSecret: string;
   outreachRequireApproval: boolean;
   createLeadsFromInbox: boolean;
   outreachDailyLimit: number;

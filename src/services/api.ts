@@ -119,6 +119,41 @@ export function getLead(id: string) {
   return request<Lead>(`/api/leads/${id}`);
 }
 
+export function approveLeadOutreach(id: string) {
+  return request<Lead>(`/api/leads/${id}/approve-outreach`, { method: "POST" });
+}
+
+export function updateLeadStatus(id: string, status: string, reason = "") {
+  return request<Lead>(`/api/leads/${id}/status`, {
+    method: "PATCH",
+    body: JSON.stringify({ status, reason }),
+  });
+}
+
+export function updateLeadFlags(
+  id: string,
+  flags: { phoneVerified?: boolean; whatsappOptIn?: boolean; lawfulBasis?: string; consent?: boolean }
+) {
+  return request<Lead>(`/api/leads/${id}/flags`, {
+    method: "PATCH",
+    body: JSON.stringify(flags),
+  });
+}
+
+export function sendLeadProposal(id: string, notes = "") {
+  return request<{ lead: Lead; message: ThreadMessage }>(`/api/leads/${id}/proposal`, {
+    method: "POST",
+    body: JSON.stringify({ notes }),
+  });
+}
+
+export function completeMeeting(id: string, notes = "") {
+  return request<Meeting>(`/api/meetings/${id}/complete`, {
+    method: "POST",
+    body: JSON.stringify({ notes }),
+  });
+}
+
 export function getMailboxStatus() {
   return request<MailboxStatus>("/api/mailbox/status");
 }

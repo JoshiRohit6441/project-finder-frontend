@@ -39,6 +39,18 @@ const emptyForm: FormState = {
   senderProfession: "",
   senderEmail: "",
   senderWhatsapp: "",
+  senderPostalAddress: "",
+  sendingProvider: "gmail",
+  instantlyApiKey: "",
+  smartleadApiKey: "",
+  smartleadCampaignId: "",
+  extraSmtpAccounts: "",
+  whatsappPhoneNumberId: "",
+  whatsappAccessToken: "",
+  whatsappBusinessId: "",
+  whatsappTemplateName: "",
+  whatsappTemplateLanguage: "en",
+  inboxWebhookSecret: "",
   outreachRequireApproval: true,
   createLeadsFromInbox: false,
   outreachDailyLimit: 40,
@@ -294,6 +306,84 @@ export function SettingsPage() {
               <Input value={form.senderWhatsapp} onChange={(event) => patch("senderWhatsapp", event.target.value)} />
             </Field>
           </div>
+          <Field label="Postal / business address" hint="Required on cold email footers (CAN-SPAM).">
+            <Input
+              value={form.senderPostalAddress}
+              onChange={(event) => patch("senderPostalAddress", event.target.value)}
+              placeholder="Street, city, country"
+            />
+          </Field>
+        </Section>
+
+        <Section title="Sending infra" hint="Do not scale on one unwarmed Gmail">
+          <Field label="Provider">
+            <Select
+              value={form.sendingProvider}
+              onChange={(event) => patch("sendingProvider", event.target.value as FormState["sendingProvider"])}
+            >
+              <option value="gmail">Gmail / warmed SMTP domains</option>
+              <option value="instantly">Instantly</option>
+              <option value="smartlead">Smartlead</option>
+            </Select>
+          </Field>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Field label="Instantly API key">
+              <Input
+                type="password"
+                autoComplete="off"
+                value={form.instantlyApiKey}
+                onChange={(event) => patch("instantlyApiKey", event.target.value)}
+              />
+            </Field>
+            <Field label="Smartlead API key">
+              <Input
+                type="password"
+                autoComplete="off"
+                value={form.smartleadApiKey}
+                onChange={(event) => patch("smartleadApiKey", event.target.value)}
+              />
+            </Field>
+          </div>
+          <Field label="Smartlead campaign id">
+            <Input value={form.smartleadCampaignId} onChange={(event) => patch("smartleadCampaignId", event.target.value)} />
+          </Field>
+          <Field label="Extra warmed mailboxes" hint="One per line: email|appPassword|dailyLimit">
+            <Textarea
+              className="min-h-[80px]"
+              value={form.extraSmtpAccounts}
+              onChange={(event) => patch("extraSmtpAccounts", event.target.value)}
+            />
+          </Field>
+        </Section>
+
+        <Section title="WhatsApp Business" hint="First outbound is an approved template only">
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Field label="Phone number id">
+              <Input value={form.whatsappPhoneNumberId} onChange={(event) => patch("whatsappPhoneNumberId", event.target.value)} />
+            </Field>
+            <Field label="Access token">
+              <Input
+                type="password"
+                autoComplete="off"
+                value={form.whatsappAccessToken}
+                onChange={(event) => patch("whatsappAccessToken", event.target.value)}
+              />
+            </Field>
+            <Field label="Template name">
+              <Input value={form.whatsappTemplateName} onChange={(event) => patch("whatsappTemplateName", event.target.value)} />
+            </Field>
+            <Field label="Template language">
+              <Input value={form.whatsappTemplateLanguage} onChange={(event) => patch("whatsappTemplateLanguage", event.target.value)} />
+            </Field>
+          </div>
+          <Field label="Inbox webhook secret" hint="POST /api/mailbox/inbound-webhook with header X-Webhook-Secret">
+            <Input
+              type="password"
+              autoComplete="off"
+              value={form.inboxWebhookSecret}
+              onChange={(event) => patch("inboxWebhookSecret", event.target.value)}
+            />
+          </Field>
         </Section>
 
         <Section title="Outreach rules">

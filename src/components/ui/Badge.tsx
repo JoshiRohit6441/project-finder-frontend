@@ -17,6 +17,8 @@ const tones: Record<string, string> = {
   human_review_required: "bg-rose-100 text-rose-800",
   meeting_scheduled: "bg-teal-100 text-teal-800",
   won: "bg-emerald-200 text-emerald-900",
+  lost: "bg-zinc-300 text-zinc-800",
+  not_interested: "bg-zinc-200 text-zinc-700",
   draft: "bg-sand-100 text-ink-700",
   sent: "bg-sky-100 text-sky-800",
   open: "bg-rose-100 text-rose-800",
