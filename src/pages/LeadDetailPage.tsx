@@ -171,7 +171,7 @@ export function LeadDetailPage() {
           </p>
           <div className="mt-4 flex flex-wrap gap-2">
             {phone ? (
-              <Button asChild={false} onClick={() => window.open(phone, "_self")}>
+              <Button onClick={() => window.open(phone, "_self")}>
                 Call {data.phone}
               </Button>
             ) : (
