@@ -50,6 +50,11 @@ const emptyForm: FormState = {
   whatsappBusinessId: "",
   whatsappTemplateName: "",
   whatsappTemplateLanguage: "en",
+  whatsappVerifyToken: "",
+  whatsappFollowupTemplate: "",
+  whatsappMeetingTemplate: "",
+  hunterApiKey: "",
+  outreachLanguage: "auto",
   inboxWebhookSecret: "",
   outreachRequireApproval: true,
   createLeadsFromInbox: false,
@@ -375,7 +380,21 @@ export function SettingsPage() {
             <Field label="Template language">
               <Input value={form.whatsappTemplateLanguage} onChange={(event) => patch("whatsappTemplateLanguage", event.target.value)} />
             </Field>
+            <Field label="Follow-up template">
+              <Input value={form.whatsappFollowupTemplate} onChange={(event) => patch("whatsappFollowupTemplate", event.target.value)} />
+            </Field>
+            <Field label="Meeting template">
+              <Input value={form.whatsappMeetingTemplate} onChange={(event) => patch("whatsappMeetingTemplate", event.target.value)} />
+            </Field>
           </div>
+          <Field label="Webhook verify token" hint="Meta webhook URL: /api/whatsapp/webhook">
+            <Input
+              type="password"
+              autoComplete="off"
+              value={form.whatsappVerifyToken}
+              onChange={(event) => patch("whatsappVerifyToken", event.target.value)}
+            />
+          </Field>
           <Field label="Inbox webhook secret" hint="POST /api/mailbox/inbound-webhook with header X-Webhook-Secret">
             <Input
               type="password"
@@ -419,6 +438,27 @@ export function SettingsPage() {
                 max={100}
                 value={form.outreachHourlyLimit}
                 onChange={(event) => patch("outreachHourlyLimit", Number(event.target.value))}
+              />
+            </Field>
+          </div>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Field label="First-touch language" hint="India + Auto writes Hindi with one English line.">
+              <Select
+                value={form.outreachLanguage}
+                onChange={(event) => patch("outreachLanguage", event.target.value as FormState["outreachLanguage"])}
+              >
+                <option value="auto">Auto (India → Hindi + English)</option>
+                <option value="en">English only</option>
+                <option value="hi">Hindi + English line</option>
+              </Select>
+            </Field>
+            <Field label="Hunter API key" hint="Optional. Finds emails from a website domain.">
+              <Input
+                type="password"
+                autoComplete="off"
+                value={form.hunterApiKey}
+                onChange={(event) => patch("hunterApiKey", event.target.value)}
+                placeholder="Leave masked to keep the current key"
               />
             </Field>
           </div>

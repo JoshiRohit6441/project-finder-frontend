@@ -65,7 +65,14 @@ export function LeadsPage() {
             {
               key: "contact",
               header: "Contact",
-              render: (row) => (row.needsContact ? <Badge value="need a call" /> : row.outreachMode || "—"),
+              render: (row) =>
+                row.needsContact ? (
+                  <Badge value="need a call" />
+                ) : row.preferredChannel === "both" ? (
+                  "Email + WA"
+                ) : (
+                  row.preferredChannel || "—"
+                ),
             },
             {
               key: "approach",

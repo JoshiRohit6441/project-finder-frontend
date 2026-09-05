@@ -32,7 +32,14 @@ export function DashboardPage() {
     { label: "Won", value: data.totals.conversions },
     { label: "Lost", value: data.totals.lost || 0 },
     { label: "Open tasks", value: data.totals.openTasks },
+    { label: "Need a call", value: data.totals.needCall || 0 },
+    { label: "Called", value: data.totals.called || 0 },
+    { label: "Emails sent", value: data.totals.emailsSent || 0 },
+    { label: "WhatsApp sent", value: data.totals.whatsappSent || 0 },
+    { label: "Failed sends", value: data.totals.failedSends || 0 },
     { label: "Outreach sent", value: data.totals.outreachSent },
+    { label: "Email replies", value: data.totals.emailReplies || 0 },
+    { label: "WhatsApp replies", value: data.totals.whatsappReplies || 0 },
     { label: "Replies", value: data.totals.replies },
   ];
 

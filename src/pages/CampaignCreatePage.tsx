@@ -9,7 +9,7 @@ import { Input } from "../components/ui/Input";
 import { PageHeader } from "../components/ui/PageHeader";
 import { CATEGORY_SUGGESTIONS } from "../constants";
 import { createCampaign } from "../services/api";
-import type { CountryQuota, OutreachMode } from "../types";
+import type { CountryQuota } from "../types";
 
 export function CampaignCreatePage() {
   const navigate = useNavigate();
@@ -21,7 +21,6 @@ export function CampaignCreatePage() {
   const [categories, setCategories] = useState<string[]>(["restaurant"]);
   const [minRating, setMinRating] = useState(4);
   const [minReviews, setMinReviews] = useState(5);
-  const [outreachMode, setOutreachMode] = useState<OutreachMode>("email");
   const [maxScrapeLimit, setMaxScrapeLimit] = useState(200);
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -35,7 +34,7 @@ export function CampaignCreatePage() {
         name,
         countries,
         categories,
-        outreachMode,
+        outreachMode: "both",
         filters: { minRating, minReviews },
         maxScrapeLimit,
       });
@@ -49,7 +48,7 @@ export function CampaignCreatePage() {
 
   return (
     <div>
-      <PageHeader title="New campaign" description="Pick email or WhatsApp. If a listing has no contact, call them and add it on the lead." />
+      <PageHeader title="New campaign" description="Find businesses first. On each lead you choose email, WhatsApp, or both — the same conversation can continue on either." />
       <Card className="max-w-3xl">
         <form className="space-y-5" onSubmit={onSubmit}>
           <Field label="Campaign name">
@@ -61,27 +60,6 @@ export function CampaignCreatePage() {
           <Field label="Categories">
             <TagInput value={categories} onChange={setCategories} suggestions={CATEGORY_SUGGESTIONS} placeholder="Type a category and press Enter" />
           </Field>
-          <div>
-            <p className="mb-2 text-sm font-medium text-ink-800">How will you reach them?</p>
-            <div className="grid gap-3 md:grid-cols-2">
-              <button
-                type="button"
-                onClick={() => setOutreachMode("email")}
-                className={`rounded-xl border p-4 text-left ${outreachMode === "email" ? "border-ink-900 bg-sand-50" : "border-sand-200"}`}
-              >
-                <p className="font-medium text-ink-900">Email</p>
-                <p className="mt-1 text-xs text-ink-700/70">Send from the mailbox. If no email is on Maps, call and type it on the lead.</p>
-              </button>
-              <button
-                type="button"
-                onClick={() => setOutreachMode("whatsapp")}
-                className={`rounded-xl border p-4 text-left ${outreachMode === "whatsapp" ? "border-ink-900 bg-sand-50" : "border-sand-200"}`}
-              >
-                <p className="font-medium text-ink-900">WhatsApp</p>
-                <p className="mt-1 text-xs text-ink-700/70">Use the Maps phone, or call and save the WhatsApp number after they agree.</p>
-              </button>
-            </div>
-          </div>
           <div className="grid gap-4 md:grid-cols-3">
             <Field label="Minimum rating">
               <Input type="number" min={0} max={5} step={0.1} value={minRating} onChange={(event) => setMinRating(Number(event.target.value))} />

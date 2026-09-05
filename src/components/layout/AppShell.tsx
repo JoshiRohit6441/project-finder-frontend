@@ -9,6 +9,8 @@ import {
   LogOut,
   Mail,
   Menu,
+  MessageCircle,
+  Phone,
   PanelLeftClose,
   Settings,
   Users,
@@ -25,14 +27,17 @@ const navGroups = [
       { to: "/campaigns", label: "Campaigns", icon: Briefcase },
       { to: "/jobs", label: "Jobs", icon: ListChecks },
       { to: "/leads", label: "Leads", icon: Users },
+      { to: "/calls", label: "Call queue", icon: Phone },
     ],
   },
   {
     label: "Outreach",
     items: [
-      { to: "/tasks", label: "Review", icon: Inbox },
+      { to: "/inbox", label: "Inbox", icon: Inbox },
+      { to: "/tasks", label: "Review", icon: ListChecks },
       { to: "/meetings", label: "Meetings", icon: Calendar },
       { to: "/mailbox", label: "Mailbox", icon: Mail },
+      { to: "/whatsapp", label: "WhatsApp", icon: MessageCircle },
     ],
   },
 ];
@@ -42,9 +47,12 @@ const pageTitles: Array<{ prefix: string; title: string }> = [
   { prefix: "/campaigns", title: "Campaigns" },
   { prefix: "/jobs", title: "Jobs" },
   { prefix: "/leads", title: "Leads" },
+  { prefix: "/calls", title: "Call queue" },
+  { prefix: "/inbox", title: "Inbox" },
   { prefix: "/tasks", title: "Review" },
   { prefix: "/meetings", title: "Meetings" },
   { prefix: "/mailbox", title: "Mailbox" },
+  { prefix: "/whatsapp", title: "WhatsApp" },
   { prefix: "/settings", title: "Settings" },
   { prefix: "/", title: "Overview" },
 ];
@@ -63,7 +71,7 @@ export function AppShell() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
-  const flush = ["/mailbox", "/meetings"].some((path) => location.pathname.startsWith(path));
+  const flush = ["/mailbox", "/whatsapp", "/inbox", "/meetings"].some((path) => location.pathname.startsWith(path));
   const [collapsed, setCollapsed] = useState(() => {
     try {
       return localStorage.getItem("pf_sidebar") === "0";

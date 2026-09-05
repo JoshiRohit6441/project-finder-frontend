@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { Badge } from "../components/ui/Badge";
 import { Button } from "../components/ui/Button";
@@ -8,7 +9,7 @@ import { Spinner } from "../components/ui/Spinner";
 import { StatCard } from "../components/ui/StatCard";
 import { Table } from "../components/ui/Table";
 import { useAsync, useLiveEvents } from "../hooks/useAsync";
-import { getCampaign, updateCampaignStatus } from "../services/api";
+import { cloneCampaign, getCampaign, rerunCampaign, updateCampaignStatus } from "../services/api";
 import type { ScrapeJob } from "../types";
 
 export function CampaignDetailPage() {
@@ -16,11 +17,25 @@ export function CampaignDetailPage() {
   const navigate = useNavigate();
   const { data, loading, error, reload } = useAsync(() => getCampaign(id!), [id]);
   useLiveEvents(["jobs", "leads"], () => reload(true));
+  const [busy, setBusy] = useState("");
+  const [actionError, setActionError] = useState("");
 
   async function changeStatus(status: string) {
     if (!id) return;
     await updateCampaignStatus(id, status);
     reload();
+  }
+
+  async function run(label: string, fn: () => Promise<void>) {
+    setBusy(label);
+    setActionError("");
+    try {
+      await fn();
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : "Action failed");
+    } finally {
+      setBusy("");
+    }
   }
 
   if (loading) return <Spinner />;
@@ -36,23 +51,38 @@ export function CampaignDetailPage() {
     <div>
       <PageHeader
         title={data.name}
-        description={`${data.categories.join(", ")} · ${data.outreachMode === "whatsapp" ? "WhatsApp" : "Email"} · max scrape ${data.maxScrapeLimit}`}
+        description={`${data.categories.join(", ")} · email + WhatsApp · max scrape ${data.maxScrapeLimit}`}
         action={
-          campaignClosed ? null : (
-            <div className="flex gap-2">
-              {data.status === "active" ? (
-                <Button variant="secondary" onClick={() => changeStatus("paused")}>
-                  Pause
+          <div className="flex flex-wrap gap-2">
+            <Button variant="secondary" disabled={Boolean(busy)} onClick={() => run("clone", async () => {
+              const result = await cloneCampaign(id!);
+              navigate(`/campaigns/${result.campaign._id}`);
+            })}>
+              {busy === "clone" ? "Cloning..." : "Clone"}
+            </Button>
+            <Button variant="secondary" disabled={Boolean(busy)} onClick={() => run("rerun", async () => {
+              await rerunCampaign(id!);
+              reload();
+            })}>
+              {busy === "rerun" ? "Queuing..." : "Rerun scrape"}
+            </Button>
+            {campaignClosed ? null : (
+              <>
+                {data.status === "active" ? (
+                  <Button variant="secondary" onClick={() => changeStatus("paused")}>
+                    Pause
+                  </Button>
+                ) : null}
+                {data.status === "paused" ? <Button onClick={() => changeStatus("active")}>Resume</Button> : null}
+                <Button variant="danger" onClick={() => changeStatus("cancelled")}>
+                  Cancel
                 </Button>
-              ) : null}
-              {data.status === "paused" ? <Button onClick={() => changeStatus("active")}>Resume</Button> : null}
-              <Button variant="danger" onClick={() => changeStatus("cancelled")}>
-                Cancel
-              </Button>
-            </div>
-          )
+              </>
+            )}
+          </div>
         }
       />
+      {actionError ? <p className="mb-4 text-sm text-red-700">{actionError}</p> : null}
       <div className="mb-6 flex items-center gap-3">
         <Badge value={data.status === "cancelled" ? "cancelled" : campaignClosed ? "completed" : data.status} />
         <span className="text-sm text-ink-700/70">
@@ -66,9 +96,17 @@ export function CampaignDetailPage() {
         <StatCard label="Rejected" value={data.stats.rejected} />
         <StatCard label="Duplicates" value={data.stats.duplicates} />
         <StatCard label="Emails found" value={data.stats.emailsFound} />
-        <StatCard label="Need a call" value={data.stats.needsContact || 0} />
+        <StatCard label="Need a call" value={data.funnel?.needCall ?? data.stats.needsContact ?? 0} />
+        <StatCard label="Called" value={data.funnel?.called ?? data.stats.called ?? 0} />
+        <StatCard label="Emails sent" value={data.funnel?.emailed ?? data.stats.emailsSent ?? 0} />
+        <StatCard label="WhatsApp sent" value={data.funnel?.whatsappSent ?? data.stats.whatsappSent ?? 0} />
+        <StatCard label="Email replies" value={data.funnel?.emailReplies ?? 0} />
+        <StatCard label="WhatsApp replies" value={data.funnel?.whatsappReplies ?? 0} />
+        <StatCard label="Failed sends" value={data.funnel?.failedSends ?? data.stats.failedSends ?? 0} />
+        <StatCard label="Interested" value={data.funnel?.interested ?? 0} />
         <StatCard label="Human review" value={data.stats.humanReview} />
-        <StatCard label="Meetings" value={data.stats.meetings} />
+        <StatCard label="Meetings" value={data.funnel?.meetings ?? data.stats.meetings} />
+        <StatCard label="Won" value={data.funnel?.won ?? data.stats.conversions} />
       </div>
       {data.stats.rejectReasons && Object.keys(data.stats.rejectReasons).length ? (
         <p className="mt-3 text-xs text-ink-700/70">

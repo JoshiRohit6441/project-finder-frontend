@@ -3,7 +3,7 @@ import type { ThreadMessage } from "../types";
 export type MailItem = ThreadMessage & {
   threadId?: string;
   leadId?: string;
-  lead?: { businessName: string; email: string } | null;
+  lead?: { businessName: string; email: string; phone?: string } | null;
 };
 
 export function visibleMailBody(text: string) {
@@ -91,6 +91,7 @@ export function groupMailThreads(items: MailItem[]) {
         subject: latest?.subject || "Conversation",
         name: latest?.lead?.businessName || inbound?.from || latest?.to || "Lead",
         email: latest?.lead?.email || inbound?.from || latest?.to || "",
+        phone: latest?.lead?.phone || "",
         leadId: latest?.leadId,
       };
     })

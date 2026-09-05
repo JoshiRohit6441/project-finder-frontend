@@ -30,7 +30,7 @@ export type CountryQuota = {
   city?: string;
 };
 
-export type OutreachMode = "email" | "whatsapp";
+export type OutreachMode = "email" | "whatsapp" | "both";
 
 export type CampaignFilters = {
   minRating: number;
@@ -56,7 +56,26 @@ export type CampaignStats = {
   meetings: number;
   conversions: number;
   needsContact?: number;
+  emailsSent?: number;
+  whatsappSent?: number;
+  failedSends?: number;
+  called?: number;
   rejectReasons?: Record<string, number>;
+};
+
+export type CampaignFunnel = {
+  needCall: number;
+  called: number;
+  emailed: number;
+  whatsappSent: number;
+  emailReplies: number;
+  whatsappReplies: number;
+  failedSends: number;
+  qualified: number;
+  interested: number;
+  meetings: number;
+  won: number;
+  lost: number;
 };
 
 export type Campaign = {
@@ -74,6 +93,7 @@ export type Campaign = {
   createdAt: string;
   updatedAt: string;
   jobs?: ScrapeJob[];
+  funnel?: CampaignFunnel;
 };
 
 export type ScrapeJob = {
@@ -147,6 +167,17 @@ export type Lead = {
   preferredChannel?: string;
   outreachMode?: OutreachMode;
   needsContact?: boolean;
+  lastOutboundChannel?: string;
+  assignedTo?: string | { _id: string; name: string; email: string } | null;
+  notes?: string;
+  lastCallAt?: string;
+  lastCallOutcome?: string;
+  callLog?: {
+    at: string;
+    outcome: string;
+    note: string;
+    userId?: { _id?: string; name?: string; email?: string } | string;
+  }[];
   proposalSentAt?: string;
   websiteAudit?: {
     ssl?: boolean;
@@ -186,6 +217,10 @@ export type ThreadMessage = {
   classification?: string;
   confidence?: number;
   createdAt: string;
+  channel?: "email" | "whatsapp";
+  providerStatus?: string;
+  templateKind?: string;
+  error?: string;
 };
 
 export type LeadThread = {
@@ -250,6 +285,13 @@ export type DashboardData = {
     openTasks: number;
     outreachSent: number;
     replies: number;
+    needCall?: number;
+    called?: number;
+    emailsSent?: number;
+    whatsappSent?: number;
+    failedSends?: number;
+    emailReplies?: number;
+    whatsappReplies?: number;
   };
   jobByStatus: Record<string, number>;
   leadByStatus: Record<string, number>;
@@ -288,6 +330,11 @@ export type AppSettings = {
   whatsappBusinessId: string;
   whatsappTemplateName: string;
   whatsappTemplateLanguage: string;
+  whatsappVerifyToken: string;
+  whatsappFollowupTemplate: string;
+  whatsappMeetingTemplate: string;
+  hunterApiKey: string;
+  outreachLanguage: "auto" | "en" | "hi";
   inboxWebhookSecret: string;
   outreachRequireApproval: boolean;
   createLeadsFromInbox: boolean;

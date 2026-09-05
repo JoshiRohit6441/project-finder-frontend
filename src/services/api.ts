@@ -86,6 +86,14 @@ export function updateCampaignStatus(id: string, status: string) {
   });
 }
 
+export function cloneCampaign(id: string) {
+  return request<{ campaign: Campaign; jobs: ScrapeJob[] }>(`/api/campaigns/${id}/clone`, { method: "POST" });
+}
+
+export function rerunCampaign(id: string) {
+  return request<{ campaign: Campaign; jobs: ScrapeJob[] }>(`/api/campaigns/${id}/rerun`, { method: "POST" });
+}
+
 export function listJobs(params?: { page?: number; limit?: number; status?: string; campaignId?: string }) {
   const query = new URLSearchParams();
   if (params?.page) query.set("page", String(params.page));
@@ -104,7 +112,7 @@ export function retryJob(id: string) {
   return request<ScrapeJob>(`/api/jobs/${id}/retry`, { method: "POST" });
 }
 
-export function listLeads(params?: { page?: number; limit?: number; status?: string; campaignId?: string; q?: string; needsContact?: boolean }) {
+export function listLeads(params?: { page?: number; limit?: number; status?: string; campaignId?: string; q?: string; needsContact?: boolean; assignedTo?: string }) {
   const query = new URLSearchParams();
   if (params?.page) query.set("page", String(params.page));
   if (params?.limit) query.set("limit", String(params.limit));
@@ -112,8 +120,48 @@ export function listLeads(params?: { page?: number; limit?: number; status?: str
   if (params?.campaignId) query.set("campaignId", params.campaignId);
   if (params?.q) query.set("q", params.q);
   if (params?.needsContact) query.set("needsContact", "true");
+  if (params?.assignedTo) query.set("assignedTo", params.assignedTo);
   const suffix = query.toString() ? `?${query}` : "";
   return request<Paginated<Lead>>(`/api/leads${suffix}`);
+}
+
+export function listCallQueue(params?: { page?: number; limit?: number; campaignId?: string; assignedTo?: string }) {
+  const query = new URLSearchParams();
+  if (params?.page) query.set("page", String(params.page));
+  if (params?.limit) query.set("limit", String(params.limit));
+  if (params?.campaignId) query.set("campaignId", params.campaignId);
+  if (params?.assignedTo) query.set("assignedTo", params.assignedTo);
+  const suffix = query.toString() ? `?${query}` : "";
+  return request<Paginated<Lead>>(`/api/leads/call-queue${suffix}`);
+}
+
+export function listLeadUsers() {
+  return request<{ items: User[] }>("/api/leads/users");
+}
+
+export function addCallLog(id: string, payload: { outcome: string; note?: string }) {
+  return request<Lead>(`/api/leads/${id}/call-log`, {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export function assignLead(id: string, assignedTo: string | null) {
+  return request<Lead>(`/api/leads/${id}/assign`, {
+    method: "PATCH",
+    body: JSON.stringify({ assignedTo }),
+  });
+}
+
+export function updateLeadNotes(id: string, notes: string) {
+  return request<Lead>(`/api/leads/${id}/notes`, {
+    method: "PATCH",
+    body: JSON.stringify({ notes }),
+  });
+}
+
+export function findLeadEmail(id: string) {
+  return request<Lead>(`/api/leads/${id}/find-email`, { method: "POST" });
 }
 
 export function getLead(id: string) {
@@ -133,7 +181,7 @@ export function updateLeadStatus(id: string, status: string, reason = "") {
 
 export function updateLeadFlags(
   id: string,
-  flags: { phoneVerified?: boolean; whatsappOptIn?: boolean; lawfulBasis?: string; consent?: boolean }
+  flags: { phoneVerified?: boolean; whatsappOptIn?: boolean; preferredChannel?: "email" | "whatsapp" | "both"; lawfulBasis?: string; consent?: boolean }
 ) {
   return request<Lead>(`/api/leads/${id}/flags`, {
     method: "PATCH",
@@ -177,11 +225,12 @@ export function pollMailbox() {
   return request<MailboxStatus & { polled: boolean }>("/api/mailbox/poll", { method: "POST" });
 }
 
-export function listMailboxMessages(params?: { page?: number; limit?: number; leadId?: string }) {
+export function listMailboxMessages(params?: { page?: number; limit?: number; leadId?: string; channel?: "email" | "whatsapp" }) {
   const query = new URLSearchParams();
   if (params?.page) query.set("page", String(params.page));
   if (params?.limit) query.set("limit", String(params.limit));
   if (params?.leadId) query.set("leadId", params.leadId);
+  if (params?.channel) query.set("channel", params.channel);
   const suffix = query.toString() ? `?${query}` : "";
   return request<Paginated<ThreadMessage & { lead?: { businessName: string; email: string } | null }>>(
     `/api/mailbox/messages${suffix}`
@@ -192,12 +241,18 @@ export function getLeadThread(id: string) {
   return request<LeadThread>(`/api/outreach/leads/${id}/thread`);
 }
 
-export function prepareOutreach(id: string) {
-  return request<{ message: ThreadMessage }>(`/api/outreach/leads/${id}/prepare`, { method: "POST" });
+export function prepareOutreach(id: string, channel?: "email" | "whatsapp", templateKind?: "intro" | "followup" | "meeting") {
+  return request<{ message: ThreadMessage }>(`/api/outreach/leads/${id}/prepare`, {
+    method: "POST",
+    body: JSON.stringify({ channel, templateKind }),
+  });
 }
 
-export function sendOutreach(id: string) {
-  return request<ThreadMessage>(`/api/outreach/leads/${id}/send`, { method: "POST" });
+export function sendOutreach(id: string, payload?: { channel?: "email" | "whatsapp"; body?: string; templateKind?: "intro" | "followup" | "meeting" }) {
+  return request<ThreadMessage>(`/api/outreach/leads/${id}/send`, {
+    method: "POST",
+    body: JSON.stringify(payload || {}),
+  });
 }
 
 export function approveMessage(messageId: string, body?: string) {

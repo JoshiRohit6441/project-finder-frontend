@@ -6,9 +6,12 @@ type Props = {
   messages: MailItem[];
   selfName?: string;
   peerName?: string;
+  subtitle?: string;
+  className?: string;
+  showChannel?: boolean;
 };
 
-export function WhatsAppThread({ messages, selfName = "You", peerName = "Lead" }: Props) {
+export function WhatsAppThread({ messages, selfName = "You", peerName = "Lead", subtitle = "WhatsApp", className, showChannel }: Props) {
   const scrollerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -22,14 +25,14 @@ export function WhatsAppThread({ messages, selfName = "You", peerName = "Lead" }
   }
 
   return (
-    <div className="flex h-[440px] flex-col bg-[#ece5dd]">
+    <div className={cn("flex h-[440px] flex-col bg-[#ece5dd]", className)}>
       <div className="flex shrink-0 items-center gap-3 bg-[#075e54] px-4 py-3 text-white">
         <span className="grid h-9 w-9 place-items-center rounded-full bg-white/15 text-xs font-semibold">
           {initials(peerName)}
         </span>
         <div className="min-w-0">
           <p className="truncate text-sm font-medium">{peerName}</p>
-          <p className="text-xs text-white/70">Chat</p>
+          <p className="text-xs text-white/70">{subtitle}</p>
         </div>
       </div>
       <div ref={scrollerRef} className="min-h-0 flex-1 overflow-y-auto px-3 py-4">
@@ -44,11 +47,15 @@ export function WhatsAppThread({ messages, selfName = "You", peerName = "Lead" }
                     mine ? "rounded-tr-none bg-[#dcf8c6] text-[#111b21]" : "rounded-tl-none bg-white text-[#111b21]"
                   )}
                 >
-                  <p className="mb-1 text-[11px] font-medium text-[#075e54]">{mine ? selfName : peerName}</p>
+                  <p className="mb-1 text-[11px] font-medium text-[#075e54]">
+                    {mine ? selfName : peerName}
+                    {showChannel ? ` · ${item.channel === "email" ? "Email" : "WhatsApp"}` : ""}
+                  </p>
                   <p className="whitespace-pre-wrap leading-5">{visibleMailBody(item.bodyText) || item.subject}</p>
-                  <p className="mt-1 text-right text-[10px] text-[#667781]">
+                  <p className={cn("mt-1 text-right text-[10px]", item.status === "failed" ? "text-red-700" : "text-[#667781]")}>
                     {formatChatStamp(item.createdAt)}
-                    {mine ? ` · ${item.status}` : ""}
+                    {mine ? ` · ${item.providerStatus || item.status}` : ""}
+                    {mine && item.status === "failed" && item.error ? ` — ${item.error}` : ""}
                   </p>
                 </div>
               </div>

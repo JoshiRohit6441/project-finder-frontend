@@ -21,6 +21,9 @@ const JobsPage = lazyNamed(() => import("./pages/JobsPage"), "JobsPage");
 const LeadDetailPage = lazyNamed(() => import("./pages/LeadDetailPage"), "LeadDetailPage");
 const LeadsPage = lazyNamed(() => import("./pages/LeadsPage"), "LeadsPage");
 const MailboxPage = lazyNamed(() => import("./pages/MailboxPage"), "MailboxPage");
+const WhatsAppPage = lazyNamed(() => import("./pages/WhatsAppPage"), "WhatsAppPage");
+const InboxPage = lazyNamed(() => import("./pages/InboxPage"), "InboxPage");
+const CallQueuePage = lazyNamed(() => import("./pages/CallQueuePage"), "CallQueuePage");
 const MeetingsPage = lazyNamed(() => import("./pages/MeetingsPage"), "MeetingsPage");
 const SettingsPage = lazyNamed(() => import("./pages/SettingsPage"), "SettingsPage");
 const TaskDetailPage = lazyNamed(() => import("./pages/TaskDetailPage"), "TaskDetailPage");
@@ -52,10 +55,13 @@ export function App() {
                 <Route path="/jobs" element={<JobsPage />} />
                 <Route path="/leads" element={<LeadsPage />} />
                 <Route path="/leads/:id" element={<LeadDetailPage />} />
+                <Route path="/calls" element={<CallQueuePage />} />
                 <Route path="/tasks" element={<TasksPage />} />
                 <Route path="/tasks/:id" element={<TaskDetailPage />} />
                 <Route path="/meetings" element={<MeetingsPage />} />
+                <Route path="/inbox" element={<InboxPage />} />
                 <Route path="/mailbox" element={<MailboxPage />} />
+                <Route path="/whatsapp" element={<WhatsAppPage />} />
                 <Route path="/settings" element={<SettingsPage />} />
               </Route>
             </Route>

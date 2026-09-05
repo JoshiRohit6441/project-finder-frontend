@@ -16,7 +16,7 @@ export function MailboxPage() {
   const [params] = useSearchParams();
   const focusLead = params.get("lead") || "";
   const status = useAsync(getMailboxStatus, []);
-  const messages = useAsync(() => listMailboxMessages({ page: 1, limit: 200 }), []);
+  const messages = useAsync(() => listMailboxMessages({ page: 1, limit: 200, channel: "email" }), []);
   const [activeId, setActiveId] = useState("");
   const [query, setQuery] = useState("");
 

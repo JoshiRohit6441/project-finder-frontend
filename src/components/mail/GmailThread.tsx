@@ -40,7 +40,10 @@ export function GmailThread({ subject, messages }: Props) {
                       {item.direction === "inbound" ? "client" : "you"}
                     </span>
                   </p>
-                  <p className="text-xs text-ink-700/55">{formatChatStamp(item.createdAt)}</p>
+                  <p className={item.status === "failed" ? "text-xs text-red-700" : "text-xs text-ink-700/55"}>
+                    {formatChatStamp(item.createdAt)}
+                    {item.direction === "outbound" ? ` · ${item.providerStatus || item.status}` : ""}
+                  </p>
                 </div>
                 <p className="mt-0.5 text-xs text-ink-700/70">to {item.to}</p>
                 <p className="mt-3 whitespace-pre-wrap text-sm leading-6 text-ink-800">
